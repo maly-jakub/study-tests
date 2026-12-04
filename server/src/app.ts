@@ -1,0 +1,86 @@
+import express, { type ErrorRequestHandler } from "express";
+import multer from "multer";
+import type { GenerateQuiz } from "./generate.js";
+import { ACCEPTED_TYPES } from "./prompt.js";
+import { DIFFICULTIES, QuizError, type Difficulty } from "./quiz.js";
+
+export const MAX_FILES = 10;
+export const MAX_FILE_MB = 20;
+export const MIN_QUESTIONS = 3;
+export const MAX_QUESTIONS = 20;
+
+export function createApp(generate: GenerateQuiz) {
+  const app = express();
+  const upload = multer({
+    storage: multer.memoryStorage(),
+    limits: { files: MAX_FILES, fileSize: MAX_FILE_MB * 1024 * 1024 },
+  });
+
+  app.get("/health", (_req, res) => {
+    res.json({ ok: true });
+  });
+
+  // POST /api/tests  (multipart form)
+  //   files          1-10 photos or PDFs
+  //   questionCount  3-20 (default 10)
+  //   difficulty     easy | medium | hard (default medium)
+  app.post("/api/tests", upload.array("files", MAX_FILES), async (req, res, next) => {
+    try {
+      const files = (req.files as Express.Multer.File[] | undefined) ?? [];
+      if (files.length === 0) {
+        throw new QuizError("Upload at least one photo or PDF.", 400);
+      }
+      const unsupported = files.find((f) => !ACCEPTED_TYPES.includes(f.mimetype));
+      if (unsupported) {
+        throw new QuizError(
+          `"${unsupported.originalname}" isn't a supported file. Use JPG, PNG, WEBP, GIF or PDF.`,
+          400,
+        );
+      }
+
+      const questionCount = Number(req.body?.questionCount ?? 10);
+      if (
+        !Number.isInteger(questionCount) ||
+        questionCount < MIN_QUESTIONS ||
+        questionCount > MAX_QUESTIONS
+      ) {
+        throw new QuizError(
+          `Pick between ${MIN_QUESTIONS} and ${MAX_QUESTIONS} questions.`,
+          400,
+        );
+      }
+
+      const difficulty = (req.body?.difficulty ?? "medium") as Difficulty;
+      if (!DIFFICULTIES.includes(difficulty)) {
+        throw new QuizError("Difficulty must be easy, medium or hard.", 400);
+      }
+
+      const quiz = await generate(files, { questionCount, difficulty });
+      res.json(quiz);
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  const handleErrors: ErrorRequestHandler = (error, _req, res, _next) => {
+    if (error instanceof QuizError) {
+      res.status(error.status).json({ error: error.message });
+      return;
+    }
+    if (error instanceof multer.MulterError) {
+      const message =
+        error.code === "LIMIT_FILE_SIZE"
+          ? `Each file must be under ${MAX_FILE_MB} MB.`
+          : error.code === "LIMIT_FILE_COUNT" || error.code === "LIMIT_UNEXPECTED_FILE"
+            ? `You can upload up to ${MAX_FILES} files.`
+            : "The upload didn't work. Try again.";
+      res.status(400).json({ error: message });
+      return;
+    }
+    console.error(error);
+    res.status(500).json({ error: "Something went wrong on the server." });
+  };
+  app.use(handleErrors);
+
+  return app;
+}
