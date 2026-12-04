@@ -18,6 +18,14 @@ const quiz = {
 
 const png = Buffer.from("fake image");
 
+describe("CORS", () => {
+  it("lets the web version of the app call the API", async () => {
+    const res = await request(createApp(vi.fn<GenerateQuiz>())).options("/api/tests");
+    expect(res.status).toBe(204);
+    expect(res.headers["access-control-allow-origin"]).toBe("*");
+  });
+});
+
 describe("POST /api/tests", () => {
   it("passes files and settings to the generator and returns the quiz", async () => {
     const generate = vi.fn<GenerateQuiz>().mockResolvedValue(quiz);
