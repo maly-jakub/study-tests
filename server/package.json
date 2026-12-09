@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^1.17.0",
+    "@google/genai": "^3.8.0",
     "express": "^5.3.0",
     "multer": "^2.5.0",
     "zod": "^4.6.7"

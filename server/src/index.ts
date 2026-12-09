@@ -1,5 +1,5 @@
 import { createApp } from "./app.js";
-import { createClaudeGenerator } from "./generate.js";
+import { createGeminiGenerator } from "./generate.js";
 import { mockGenerator } from "./mock.js";
 
 // Load settings from server/.env if it exists (see .env.example).
@@ -12,10 +12,10 @@ try {
 const port = Number(process.env.PORT ?? 3000);
 const useMock = process.env.MOCK_AI === "1";
 
-const app = createApp(useMock ? mockGenerator : createClaudeGenerator());
+const app = createApp(useMock ? mockGenerator : createGeminiGenerator());
 
 // 0.0.0.0 so phones on the same Wi-Fi can reach the server.
 app.listen(port, "0.0.0.0", () => {
   console.log(`Server running on http://localhost:${port}`);
-  console.log(useMock ? "MOCK_AI=1: returning a sample test, no AI calls." : "Using Claude.");
+  console.log(useMock ? "MOCK_AI=1: returning a sample test, no AI calls." : "Using Gemini.");
 });

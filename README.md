@@ -25,7 +25,7 @@ project/
 ```
 
 The app sends the photos/PDFs to **our server**, and the server asks the AI
-(Claude) to write the questions. The AI key lives only on the server: anything
+(Google Gemini) to write the questions. The AI key lives only on the server: anything
 inside an app can be pulled out by whoever installs it.
 
 - `app/src/app/` holds the screens (each file is one screen):
@@ -39,7 +39,7 @@ inside an app can be pulled out by whoever installs it.
   - `files.ts`: camera, photos and PDF picking
 - `server/src/`
   - `app.ts`: the `POST /api/tests` endpoint
-  - `generate.ts`: the Claude request
+  - `generate.ts`: the Gemini request
   - `prompt.ts`: what we tell the AI
   - `quiz.ts`: checks and shuffles the answers
 
@@ -60,9 +60,11 @@ npm run dev
 `.env` starts with `MOCK_AI=1`: the server then always returns a sample biology
 test without calling the AI. That's free, and enough for working on the app.
 
-To use the real AI, get an API key at [platform.claude.com](https://platform.claude.com).
-In `.env`, set `ANTHROPIC_API_KEY=...` and `MOCK_AI=0`, then restart the server.
-Each test costs a few cents. **Never commit `.env`**, because it's in `.gitignore` for a reason.
+To use the real AI, get a free Gemini API key at
+[aistudio.google.com/apikey](https://aistudio.google.com/apikey).
+In `.env`, set `GEMINI_API_KEY=...` and `MOCK_AI=0`, then restart the server.
+The free tier has a limit on requests per minute and per day. If you hit it,
+the app says so; wait a bit and try again. **Never commit `.env`**, because it's in `.gitignore` for a reason.
 
 **2. Start the app** (in a second terminal):
 

@@ -1,4 +1,4 @@
-import type Anthropic from "@anthropic-ai/sdk";
+import { createPartFromBase64, createPartFromText, type Part } from "@google/genai";
 import { QuizError, type Difficulty } from "./quiz.js";
 
 export interface UploadedFile {
@@ -7,10 +7,13 @@ export interface UploadedFile {
   originalname: string;
 }
 
-const IMAGE_TYPES = ["image/jpeg", "image/png", "image/gif", "image/webp"] as const;
-type ImageType = (typeof IMAGE_TYPES)[number];
-
-export const ACCEPTED_TYPES: string[] = [...IMAGE_TYPES, "application/pdf"];
+export const ACCEPTED_TYPES = [
+  "image/jpeg",
+  "image/png",
+  "image/gif",
+  "image/webp",
+  "application/pdf",
+];
 
 export const SYSTEM_PROMPT = `You write multiple-choice practice tests for students.
 
@@ -29,38 +32,30 @@ const DIFFICULTY_HINTS: Record<Difficulty, string> = {
   hard: "Hard: focus on understanding. Ask the student to apply, compare or reason about what the material says, with close wrong options.",
 };
 
+/** Turns the uploaded files plus our instructions into the parts Gemini reads. */
 export function buildUserContent(
   files: UploadedFile[],
   questionCount: number,
   difficulty: Difficulty,
-): Anthropic.Beta.BetaContentBlockParam[] {
+): Part[] {
   if (files.length === 0) {
     throw new QuizError("Upload at least one photo or PDF.", 400);
   }
 
-  const blocks: Anthropic.Beta.BetaContentBlockParam[] = files.map((file) => {
-    const data = file.buffer.toString("base64");
-    if (file.mimetype === "application/pdf") {
-      return {
-        type: "document",
-        source: { type: "base64", media_type: "application/pdf", data },
-      };
+  const parts = files.map((file) => {
+    if (!ACCEPTED_TYPES.includes(file.mimetype)) {
+      throw new QuizError(
+        `"${file.originalname}" isn't a supported file. Use JPG, PNG, WEBP, GIF or PDF.`,
+        400,
+      );
     }
-    if ((IMAGE_TYPES as readonly string[]).includes(file.mimetype)) {
-      return {
-        type: "image",
-        source: { type: "base64", media_type: file.mimetype as ImageType, data },
-      };
-    }
-    throw new QuizError(
-      `"${file.originalname}" isn't a supported file. Use JPG, PNG, WEBP, GIF or PDF.`,
-      400,
-    );
+    return createPartFromBase64(file.buffer.toString("base64"), file.mimetype);
   });
 
-  blocks.push({
-    type: "text",
-    text: `Make a practice test with ${questionCount} questions from the material above.\n${DIFFICULTY_HINTS[difficulty]}`,
-  });
-  return blocks;
+  parts.push(
+    createPartFromText(
+      `Make a practice test with ${questionCount} questions from the material above.\n${DIFFICULTY_HINTS[difficulty]}`,
+    ),
+  );
+  return parts;
 }

@@ -65,12 +65,15 @@ describe("buildUserContent", () => {
     originalname: "notes",
   });
 
-  it("turns images and PDFs into content blocks, then adds the instructions", () => {
-    const blocks = buildUserContent([file("image/png"), file("application/pdf")], 7, "hard");
-    expect(blocks.map((b) => b.type)).toEqual(["image", "document", "text"]);
-    const text = blocks[2];
-    expect(text.type === "text" && text.text).toContain("7 questions");
-    expect(text.type === "text" && text.text).toContain("Hard");
+  it("turns images and PDFs into parts, then adds the instructions", () => {
+    const parts = buildUserContent([file("image/png"), file("application/pdf")], 7, "hard");
+    expect(parts.map((p) => p.inlineData?.mimeType)).toEqual([
+      "image/png",
+      "application/pdf",
+      undefined,
+    ]);
+    expect(parts[2].text).toContain("7 questions");
+    expect(parts[2].text).toContain("Hard");
   });
 
   it("rejects unsupported files and empty uploads", () => {

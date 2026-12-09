@@ -1,51 +1,60 @@
-import type Anthropic from "@anthropic-ai/sdk";
+import { ApiError, type GoogleGenAI } from "@google/genai";
 import { describe, expect, it, vi } from "vitest";
-import { createClaudeGenerator, MODEL } from "./generate.js";
+import { createGeminiGenerator } from "./generate.js";
 import { QuizError } from "./quiz.js";
 
 const files = [{ mimetype: "image/png", buffer: Buffer.from("img"), originalname: "a.png" }];
 const options = { questionCount: 3, difficulty: "easy" as const };
 
-const parsedOutput = {
+const quizJson = JSON.stringify({
   title: "Cells",
   questions: [
     { question: "Q?", options: ["a", "b", "c", "d"], correctIndex: 2, explanation: "Because." },
   ],
-};
+});
 
-function fakeClient(response: object) {
-  const parse = vi.fn().mockResolvedValue(response);
-  return { client: { beta: { messages: { parse } } } as unknown as Anthropic, parse };
+function fakeAi(result: object | Error) {
+  const generateContent =
+    result instanceof Error ? vi.fn().mockRejectedValue(result) : vi.fn().mockResolvedValue(result);
+  return { ai: { models: { generateContent } } as unknown as GoogleGenAI, generateContent };
 }
 
-describe("createClaudeGenerator", () => {
-  it("sends the files to Claude and returns a cleaned-up quiz", async () => {
-    const { client, parse } = fakeClient({ stop_reason: "end_turn", parsed_output: parsedOutput });
-    const quiz = await createClaudeGenerator(client)(files, options);
+const generate = (ai: GoogleGenAI) => createGeminiGenerator(ai, "test-model")(files, options);
+
+describe("createGeminiGenerator", () => {
+  it("sends the files to Gemini and returns a cleaned-up quiz", async () => {
+    const { ai, generateContent } = fakeAi({
+      text: quizJson,
+      candidates: [{ finishReason: "STOP" }],
+    });
+    const quiz = await generate(ai);
 
     expect(quiz.title).toBe("Cells");
     expect(quiz.questions[0].options[quiz.questions[0].correctIndex]).toBe("c");
 
-    const params = parse.mock.calls[0][0];
-    expect(params.model).toBe(MODEL);
-    expect(params.fallbacks).toBe("default");
-    expect(params.messages[0].content.map((b: { type: string }) => b.type)).toEqual([
-      "image",
-      "text",
-    ]);
+    const params = generateContent.mock.calls[0][0];
+    expect(params.model).toBe("test-model");
+    expect(params.config.responseMimeType).toBe("application/json");
+    const parts = params.contents[0].parts;
+    expect(parts[0].inlineData.mimeType).toBe("image/png");
+    expect(parts[1].text).toContain("3 questions");
   });
 
-  it("reports a refusal as a readable error", async () => {
-    const { client } = fakeClient({ stop_reason: "refusal", parsed_output: null });
-    await expect(createClaudeGenerator(client)(files, options)).rejects.toMatchObject({
-      status: 422,
-    });
+  it("reports blocked material as a readable error", async () => {
+    const { ai } = fakeAi({ text: "", candidates: [{ finishReason: "SAFETY" }] });
+    await expect(generate(ai)).rejects.toMatchObject({ status: 422 });
   });
 
-  it("reports a cut-off answer as a readable error", async () => {
-    const { client } = fakeClient({ stop_reason: "max_tokens", parsed_output: null });
-    await expect(createClaudeGenerator(client)(files, options)).rejects.toBeInstanceOf(
-      QuizError,
-    );
+  it("reports a cut-off or unreadable answer as a readable error", async () => {
+    const cutOff = fakeAi({ text: '{"title":', candidates: [{ finishReason: "MAX_TOKENS" }] });
+    await expect(generate(cutOff.ai)).rejects.toBeInstanceOf(QuizError);
+    const garbage = fakeAi({ text: "not json", candidates: [{ finishReason: "STOP" }] });
+    await expect(generate(garbage.ai)).rejects.toMatchObject({ status: 502 });
+  });
+
+  it("turns the free-tier limit into a friendly message", async () => {
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    const { ai } = fakeAi(new ApiError({ message: "quota", status: 429 }));
+    await expect(generate(ai)).rejects.toMatchObject({ status: 429 });
   });
 });

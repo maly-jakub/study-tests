@@ -1,5 +1,4 @@
-import Anthropic from "@anthropic-ai/sdk";
-import { betaZodOutputFormat } from "@anthropic-ai/sdk/helpers/beta/zod";
+import { ApiError, FinishReason, GoogleGenAI } from "@google/genai";
 import { buildUserContent, SYSTEM_PROMPT, type UploadedFile } from "./prompt.js";
 import { normalizeQuiz, QuizError, RawQuizSchema, type Difficulty, type Quiz } from "./quiz.js";
 
@@ -10,55 +9,92 @@ export interface GenerateOptions {
 
 export type GenerateQuiz = (files: UploadedFile[], options: GenerateOptions) => Promise<Quiz>;
 
-export const MODEL = "claude-opus-5-5";
+/** Which Gemini model to use. Change it with GEMINI_MODEL in .env. */
+export const DEFAULT_MODEL = "gemini-3.8-flash";
 
-/** Sends the uploaded material to Claude and turns its answer into a Quiz. */
-export function createClaudeGenerator(client: Anthropic = new Anthropic()): GenerateQuiz {
+// The shape of the JSON we want back. Gemini is forced to follow it.
+const RESPONSE_SCHEMA = {
+  type: "object",
+  properties: {
+    title: { type: "string", description: "Short title naming the topic" },
+    questions: {
+      type: "array",
+      items: {
+        type: "object",
+        properties: {
+          question: { type: "string" },
+          options: { type: "array", items: { type: "string" }, minItems: 4, maxItems: 4 },
+          correctIndex: { type: "integer", minimum: 0, maximum: 3 },
+          explanation: { type: "string" },
+        },
+        required: ["question", "options", "correctIndex", "explanation"],
+      },
+    },
+  },
+  required: ["title", "questions"],
+};
+
+const BLOCKED: (FinishReason | undefined)[] = [
+  FinishReason.SAFETY,
+  FinishReason.PROHIBITED_CONTENT,
+  FinishReason.BLOCKLIST,
+];
+
+/** Sends the uploaded material to Gemini and turns its answer into a Quiz. */
+export function createGeminiGenerator(
+  ai: GoogleGenAI = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }),
+  model: string = process.env.GEMINI_MODEL || DEFAULT_MODEL,
+): GenerateQuiz {
   return async (files, { questionCount, difficulty }) => {
+    const parts = buildUserContent(files, questionCount, difficulty);
+
     let response;
     try {
-      response = await client.beta.messages.parse({
-        model: MODEL,
-        max_tokens: 16000,
-        // If Claude's safety check wrongly declines a request, the API
-        // retries it on a fallback model instead of failing.
-        betas: ["server-side-fallback-2026-07-01"],
-        fallbacks: "default",
-        system: SYSTEM_PROMPT,
-        messages: [
-          { role: "user", content: buildUserContent(files, questionCount, difficulty) },
-        ],
-        output_config: {
-          effort: "medium",
-          format: betaZodOutputFormat(RawQuizSchema),
+      response = await ai.models.generateContent({
+        model,
+        contents: [{ role: "user", parts }],
+        config: {
+          systemInstruction: SYSTEM_PROMPT,
+          responseMimeType: "application/json",
+          responseJsonSchema: RESPONSE_SCHEMA,
         },
       });
     } catch (error) {
-      if (error instanceof QuizError) throw error;
-      if (error instanceof Anthropic.AuthenticationError) {
-        throw new QuizError("The server's AI key is missing or wrong.", 500);
+      if (!(error instanceof ApiError)) throw error;
+      console.error("Gemini error:", error.status, error.message);
+      if (error.status === 429) {
+        throw new QuizError("The free AI limit was reached. Wait a minute and try again.", 429);
       }
-      if (error instanceof Anthropic.RateLimitError) {
-        throw new QuizError("Too many tests at once. Wait a minute and try again.", 429);
+      if (error.status === 401 || error.status === 403) {
+        throw new QuizError("The server's Gemini API key is missing or wrong.", 500);
       }
-      if (error instanceof Anthropic.BadRequestError) {
+      if (error.status === 400) {
         throw new QuizError(
-          "The AI couldn't read these files. Try fewer or smaller files.",
+          "The AI rejected the request. Check the server's API key, or try fewer or smaller files.",
           400,
         );
       }
-      if (error instanceof Anthropic.APIError) {
-        throw new QuizError("The AI service had a problem. Try again.", 502);
-      }
-      throw error;
+      throw new QuizError("The AI service had a problem. Try again.", 502);
     }
 
-    if (response.stop_reason === "refusal") {
+    const finishReason = response.candidates?.[0]?.finishReason;
+    if (response.promptFeedback?.blockReason || BLOCKED.includes(finishReason)) {
       throw new QuizError("The AI wouldn't make a test from this material.", 422);
     }
-    if (response.stop_reason === "max_tokens" || !response.parsed_output) {
+    if (finishReason === FinishReason.MAX_TOKENS) {
       throw new QuizError("The AI's answer came back incomplete. Try fewer questions.", 502);
     }
-    return normalizeQuiz(response.parsed_output, questionCount);
+
+    let json: unknown;
+    try {
+      json = JSON.parse(response.text ?? "");
+    } catch {
+      throw new QuizError("The AI's answer couldn't be read. Try again.", 502);
+    }
+    const parsed = RawQuizSchema.safeParse(json);
+    if (!parsed.success) {
+      throw new QuizError("The AI's answer couldn't be read. Try again.", 502);
+    }
+    return normalizeQuiz(parsed.data, questionCount);
   };
 }
