@@ -1,0 +1,16 @@
+# Render "Blueprint": tells render.com how to run the server online.
+# In Render: New > Blueprint > pick this repo. It will ask for GEMINI_API_KEY.
+services:
+  - type: web
+    name: study-tests-server
+    runtime: node
+    rootDir: server
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /health
+    envVars:
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: MOCK_AI
+        value: "0"

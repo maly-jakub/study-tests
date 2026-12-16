@@ -79,6 +79,43 @@ Your phone and computer must be on the **same Wi-Fi**. The app finds the server
 automatically on the computer running `npx expo start`. Press `w` to open it in
 the browser instead.
 
+## Installing on an Android phone (no PC needed afterwards)
+
+This puts the server online and installs the app on the phone as a real app,
+so it works anywhere with internet. You need a computer only once, to start the build.
+
+**1. Put the server online (Render, free)**
+
+1. Sign up at [render.com](https://render.com) with your GitHub account.
+2. Click **New → Blueprint** and pick this repository. Render reads `render.yaml`.
+3. When it asks for `GEMINI_API_KEY`, paste your Gemini key, then click **Apply**.
+4. When it's deployed, open `https://<your-service>.onrender.com/health` on your phone.
+   It should show `{"ok":true}`.
+5. If your address isn't `https://study-tests-server.onrender.com`, put your address in
+   `app/eas.json` (`EXPO_PUBLIC_API_URL`) and commit it.
+
+The free server sleeps after about 15 minutes without use, and the first request
+afterwards takes up to a minute. Before showing the app to someone, open the `/health`
+address once to wake it up.
+
+**2. Build the app (Expo EAS, free)**
+
+1. Create a free account at [expo.dev](https://expo.dev).
+2. On your computer:
+
+   ```bash
+   cd app
+   npm install
+   npx eas-cli@latest login
+   npx eas-cli@latest build --platform android --profile preview
+   ```
+
+   Answer **yes** when it asks to create a project and to generate a keystore.
+3. The build runs on Expo's servers (about 10–20 minutes). At the end you get a link
+   and a QR code. Open it on the phone, download the `.apk` and install it. Android
+   asks you to allow installing apps from your browser; allow it.
+4. The build adds a project ID to `app/app.json`, so commit that change.
+
 ## Checks
 
 ```bash
