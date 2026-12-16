@@ -14,11 +14,26 @@ export interface Quiz {
   questions: Question[];
 }
 
-/** One time someone took the test. answers[i] is the option they picked for question i. */
+/**
+ * How a test is taken:
+ * - practice: every question, right/wrong shown after each answer
+ * - exam: every question, timed, results only at the end
+ * - mistakes: only the questions you got wrong last time, with feedback
+ */
+export type Mode = 'practice' | 'exam' | 'mistakes';
+
+/** One time someone took the test. */
 export interface Attempt {
   date: string;
+  /** answers[i] is the option picked for the i-th question asked, or -1 if none. */
   answers: number[];
   score: number;
+  /** Missing on attempts saved before modes existed: those were practice. */
+  mode?: Mode;
+  /** Which questions were asked (indexes into the test). Missing = all of them. */
+  questionIndexes?: number[];
+  durationSec?: number;
+  timeLimitSec?: number;
 }
 
 /** A test saved on the phone. */

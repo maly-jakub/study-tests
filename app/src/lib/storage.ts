@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
-import type { Difficulty, Quiz, SavedTest } from '@/lib/types';
+import { scoreAnswers } from '@/lib/scoring';
+import type { Attempt, Difficulty, Quiz, SavedTest } from '@/lib/types';
 
 // All saved tests live on the phone under one key, as a JSON list.
 const KEY = 'savedTests.v1';
@@ -35,20 +36,22 @@ export async function saveTest(quiz: Quiz, difficulty: Difficulty): Promise<Save
   return test;
 }
 
-export async function addAttempt(id: string, answers: number[]): Promise<void> {
+export async function addAttempt(
+  id: string,
+  attempt: Omit<Attempt, 'date' | 'score'>,
+): Promise<void> {
   const tests = await readAll();
   const test = tests.find((t) => t.id === id);
   if (!test) return;
-  const score = answers.filter((a, i) => a === test.questions[i].correctIndex).length;
-  test.attempts.push({ date: new Date().toISOString(), answers, score });
+  const asked = attempt.questionIndexes ?? test.questions.map((_, i) => i);
+  test.attempts.push({
+    ...attempt,
+    date: new Date().toISOString(),
+    score: scoreAnswers(test, asked, attempt.answers),
+  });
   await writeAll(tests);
 }
 
 export async function deleteTest(id: string): Promise<void> {
   await writeAll((await readAll()).filter((t) => t.id !== id));
-}
-
-export function bestScore(test: SavedTest): number | null {
-  if (test.attempts.length === 0) return null;
-  return Math.max(...test.attempts.map((a) => a.score));
 }

@@ -33,7 +33,8 @@ export default function RootLayout() {
         }}>
         <Stack.Screen name="index" options={{ title: 'Study Tests' }} />
         <Stack.Screen name="new" options={{ title: 'New test' }} />
-        <Stack.Screen name="test/[id]" options={{ title: '' }} />
+        <Stack.Screen name="tests/[id]" options={{ title: '' }} />
+        <Stack.Screen name="take/[id]" options={{ title: '' }} />
         <Stack.Screen name="results/[id]" options={{ title: 'Results', headerBackVisible: false, headerLeft: () => null, gestureEnabled: false }} />
       </Stack>
     </ThemeProvider>

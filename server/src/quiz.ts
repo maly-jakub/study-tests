@@ -63,7 +63,10 @@ export function normalizeQuiz(
   });
 
   if (valid.length === 0) {
-    throw new QuizError("The AI didn't return any usable questions. Try again.", 502);
+    throw new QuizError(
+      "Couldn't find enough readable study material in these files. Try sharper photos with good light, or add more pages.",
+      422,
+    );
   }
 
   const questions = valid.slice(0, maxQuestions).map((q): Question => {

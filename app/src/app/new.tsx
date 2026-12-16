@@ -1,17 +1,27 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { AppText, Button, Card, Screen, Segmented } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
-import { createTest } from '@/lib/api';
+import { CancelledError, createTest } from '@/lib/api';
 import { MAX_FILES, pickImages, pickPdfs, type PickedFile } from '@/lib/files';
 import { saveTest } from '@/lib/storage';
 import type { Difficulty } from '@/lib/types';
 
 const QUESTION_COUNTS = [5, 10, 15, 20];
+
+// What the loading screen says, by seconds waited. It's a rough guide: the
+// server doesn't report progress, but this tells people it hasn't frozen.
+const STEPS: { after: number; text: string }[] = [
+  { after: 0, text: 'Uploading your material…' },
+  { after: 4, text: 'Reading your notes…' },
+  { after: 15, text: 'Writing questions…' },
+  { after: 40, text: 'Checking the answers…' },
+  { after: 70, text: 'Almost there…' },
+];
 
 export default function NewTestScreen() {
   const colors = useTheme();
@@ -22,6 +32,16 @@ export default function NewTestScreen() {
   const [error, setError] = useState<string | null>(null);
 
   const remaining = MAX_FILES - files.length;
+  const cancelRef = useRef<AbortController | null>(null);
+  const [waited, setWaited] = useState(0);
+
+  useEffect(() => {
+    if (busy !== 'making') return;
+    const started = Date.now();
+    setWaited(0);
+    const timer = setInterval(() => setWaited(Math.floor((Date.now() - started) / 1000)), 1000);
+    return () => clearInterval(timer);
+  }, [busy]);
 
   const add = async (pick: () => Promise<PickedFile[]>) => {
     setError(null);
@@ -39,26 +59,39 @@ export default function NewTestScreen() {
   const make = async () => {
     setError(null);
     setBusy('making');
+    const cancel = new AbortController();
+    cancelRef.current = cancel;
     try {
-      const quiz = await createTest(files, { questionCount, difficulty });
+      const quiz = await createTest(files, { questionCount, difficulty }, cancel.signal);
       const test = await saveTest(quiz, difficulty);
-      router.replace({ pathname: '/test/[id]', params: { id: test.id } });
+      router.replace({ pathname: '/tests/[id]', params: { id: test.id } });
     } catch (e) {
-      setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
+      if (!(e instanceof CancelledError)) {
+        setError(e instanceof Error ? e.message : 'Something went wrong. Try again.');
+      }
       setBusy(null);
     }
   };
 
   if (busy === 'making') {
+    const current = STEPS.filter((s) => waited >= s.after).pop() ?? STEPS[0];
     return (
-      <Screen scroll={false}>
+      <Screen
+        scroll={false}
+        footer={
+          <Button title="Cancel" variant="secondary" onPress={() => cancelRef.current?.abort()} />
+        }>
         <View style={styles.loading}>
           <ActivityIndicator size="large" color={colors.primary} />
           <AppText variant="heading" style={styles.center}>
-            Reading your notes…
+            {current.text}
           </AppText>
           <AppText variant="muted" style={styles.center}>
-            Writing {questionCount} questions from your material. This can take up to a minute.
+            Making {questionCount} questions from {files.length}{' '}
+            {files.length === 1 ? 'file' : 'files'}. This usually takes under a minute.
+          </AppText>
+          <AppText variant="muted" style={styles.timer}>
+            {waited}s
           </AppText>
         </View>
       </Screen>
@@ -181,6 +214,7 @@ export default function NewTestScreen() {
 const styles = StyleSheet.create({
   loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.md, padding: Spacing.lg },
   center: { textAlign: 'center' },
+  timer: { fontVariant: ['tabular-nums'] },
   sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   sectionGap: { marginTop: Spacing.sm },
   addRow: { flexDirection: 'row', gap: Spacing.sm },

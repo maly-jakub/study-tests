@@ -4,14 +4,21 @@ A phone app that turns your study material into a practice test.
 
 Take photos of your notes or textbook, or add a PDF. The app makes a
 multiple-choice test whose questions come only from what that material says.
-You see right away whether each answer was right, with a short explanation,
-and at the end you get your score and a review of your mistakes.
+Three ways to take a test:
+
+- **Practice:** see right away whether each answer was right, with a short explanation.
+- **Exam:** timed (1 minute per question). You see your results only at the end, like
+  a real exam, and it hands in automatically when time runs out.
+- **Mistakes only:** practice just the questions you got wrong last time, until none are left.
+
+Each test has a page with your best and last score and a chart of your scores over
+time. The home screen shows your overall stats.
 
 ```
-[ Home ]  ->  [ New test ]  ->  [ Test ]  ->  [ Results ]
-saved tests   photos / PDF     one question   score + review
-+ best score  # of questions   at a time,     of mistakes,
-              difficulty       instant ✓/✗    retake
+[ Home ]  ->  [ New test ]  ->  [ Test page ]   ->  [ Test ]     ->  [ Results ]
+stats,        photos / PDF,     scores chart,       practice,        score, review
+saved tests   # of questions,   start practice /    exam (timed) or  of mistakes,
+              difficulty        exam / mistakes     mistakes only    practice mistakes
 ```
 
 Light and dark mode follow the phone's setting.
@@ -31,12 +38,14 @@ inside an app can be pulled out by whoever installs it.
 - `app/src/app/` holds the screens (each file is one screen):
   - `index.tsx`: home
   - `new.tsx`: new test
-  - `test/[id].tsx`: the test
+  - `tests/[id].tsx`: a test's page (scores, chart, start buttons)
+  - `take/[id].tsx`: taking the test (practice, exam or mistakes)
   - `results/[id].tsx`: results
 - `app/src/lib/`
   - `api.ts`: talks to the server
   - `storage.ts`: saves tests on the phone
   - `files.ts`: camera, photos and PDF picking
+  - `scoring.ts`: scores, mistakes and stats (unit tested)
 - `server/src/`
   - `app.ts`: the `POST /api/tests` endpoint
   - `generate.ts`: the Gemini request
@@ -123,7 +132,7 @@ cd server && npm test && npm run typecheck
 ```
 
 ```bash
-cd app && npm run typecheck
+cd app && npm test && npm run typecheck
 ```
 
 ## Ideas for what's next

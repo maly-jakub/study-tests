@@ -4,6 +4,12 @@ import { Platform } from 'react-native';
 import type { PickedFile } from '@/lib/files';
 import type { Difficulty, Quiz } from '@/lib/types';
 
+/** Give up if the server hasn't answered in this long (a sleeping free server + the AI). */
+const TIMEOUT_MS = 150_000;
+
+/** Thrown when the user pressed Cancel. Not an error to show. */
+export class CancelledError extends Error {}
+
 /**
  * Where the server is. Set EXPO_PUBLIC_API_URL in app/.env to choose.
  * Otherwise, while developing, we use the computer that runs `npx expo start`,
@@ -19,6 +25,7 @@ export function apiUrl(): string {
 export async function createTest(
   files: PickedFile[],
   settings: { questionCount: number; difficulty: Difficulty },
+  cancel?: AbortSignal,
 ): Promise<Quiz> {
   const form = new FormData();
   for (const file of files) {
@@ -33,18 +40,41 @@ export async function createTest(
   form.append('questionCount', String(settings.questionCount));
   form.append('difficulty', settings.difficulty);
 
-  let response: Response;
-  try {
-    response = await fetch(`${apiUrl()}/api/tests`, { method: 'POST', body: form });
-  } catch {
-    throw new Error(
-      "Couldn't reach the server. Check that it's running and your phone is on the same Wi-Fi.",
-    );
-  }
+  // One controller for both reasons to stop: the user's Cancel and our timeout.
+  const controller = new AbortController();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, TIMEOUT_MS);
+  const onCancel = () => controller.abort();
+  cancel?.addEventListener('abort', onCancel);
 
-  const body = await response.json().catch(() => null);
-  if (!response.ok) {
-    throw new Error(body?.error ?? 'Something went wrong. Try again.');
+  try {
+    let response: Response;
+    try {
+      response = await fetch(`${apiUrl()}/api/tests`, {
+        method: 'POST',
+        body: form,
+        signal: controller.signal,
+      });
+    } catch {
+      if (cancel?.aborted) throw new CancelledError();
+      if (timedOut) {
+        throw new Error('The server took too long to answer. Try again, maybe with fewer files.');
+      }
+      throw new Error(
+        "Couldn't reach the server. Check your internet connection, or that the server is running.",
+      );
+    }
+
+    const body = await response.json().catch(() => null);
+    if (!response.ok) {
+      throw new Error(body?.error ?? 'Something went wrong. Try again.');
+    }
+    return body as Quiz;
+  } finally {
+    clearTimeout(timer);
+    cancel?.removeEventListener('abort', onCancel);
   }
-  return body as Quiz;
 }

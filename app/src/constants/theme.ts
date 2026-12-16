@@ -14,6 +14,7 @@ export const Colors = {
     successSoft: '#E7F6EC',
     danger: '#C62828',
     dangerSoft: '#FCEBEB',
+    chart: '#2563EB',
   },
   dark: {
     background: '#0F1115',
@@ -28,6 +29,8 @@ export const Colors = {
     successSoft: '#14291C',
     danger: '#F87171',
     dangerSoft: '#341A1A',
+    // A bit deeper than primary so chart bars stay in the readable range on dark.
+    chart: '#5B9BF8',
   },
 } as const;
 

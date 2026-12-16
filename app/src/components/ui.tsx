@@ -187,6 +187,25 @@ export function ProgressBar({ progress }: { progress: number }) {
   );
 }
 
+/** A small labelled number, e.g. "Best score 8/10". */
+export function StatTile({ label, value }: { label: string; value: string }) {
+  const colors = useTheme();
+  return (
+    <View style={[styles.tile, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+      <Text style={[styles.tileValue, { color: colors.text }]} numberOfLines={1}>
+        {value}
+      </Text>
+      <Text style={[styles.tileLabel, { color: colors.textSecondary }]} numberOfLines={1}>
+        {label}
+      </Text>
+    </View>
+  );
+}
+
+export function StatRow({ children }: { children: ReactNode }) {
+  return <View style={styles.statRow}>{children}</View>;
+}
+
 const textStyles = StyleSheet.create({
   title: { fontSize: 28, fontWeight: '700', letterSpacing: -0.4 },
   heading: { fontSize: 20, fontWeight: '600', lineHeight: 27 },
@@ -221,6 +240,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
   },
   segmentText: { fontSize: 15, fontWeight: '600' },
+  statRow: { flexDirection: 'row', gap: Spacing.sm },
+  tile: { flex: 1, borderRadius: Radius.md, borderWidth: 1, paddingVertical: Spacing.sm + 2, paddingHorizontal: Spacing.md, gap: 2 },
+  tileValue: { fontSize: 22, fontWeight: '700', fontVariant: ['tabular-nums'] },
+  tileLabel: { fontSize: 13 },
   progressTrack: { height: 6, borderRadius: 3, overflow: 'hidden' },
   progressFill: { height: '100%', borderRadius: 3 },
 });
