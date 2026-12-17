@@ -26,6 +26,14 @@ describe("CORS", () => {
   });
 });
 
+describe("GET /", () => {
+  it("says the server is running instead of Cannot GET /", async () => {
+    const res = await request(createApp(vi.fn<GenerateQuiz>())).get("/");
+    expect(res.status).toBe(200);
+    expect(res.text).toContain("Study Tests server is running");
+  });
+});
+
 describe("POST /api/tests", () => {
   it("passes files and settings to the generator and returns the quiz", async () => {
     const generate = vi.fn<GenerateQuiz>().mockResolvedValue(quiz);

@@ -28,6 +28,12 @@ export function createApp(generate: GenerateQuiz) {
     next();
   });
 
+  app.get("/", (_req, res) => {
+    res
+      .type("text")
+      .send("Study Tests server is running. Open the Study Tests app on your phone to make a test.");
+  });
+
   app.get("/health", (_req, res) => {
     res.json({ ok: true });
   });
