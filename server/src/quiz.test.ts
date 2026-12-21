@@ -51,6 +51,27 @@ describe("normalizeQuiz", () => {
     ).toThrow(QuizError);
   });
 
+  it("keeps each question's kind, treating anything unknown as a fact question", () => {
+    const quiz = normalizeQuiz(
+      {
+        title: "Maths",
+        questions: [
+          question({ kind: "understanding" }),
+          question({ kind: "fact" }),
+          question({ kind: "riddle" }),
+          question(),
+        ],
+      },
+      10,
+    );
+    expect(quiz.questions.map((q) => q.kind)).toEqual([
+      "understanding",
+      "fact",
+      "fact",
+      "fact",
+    ]);
+  });
+
   it("gives a default title when the AI leaves it empty", () => {
     expect(normalizeQuiz({ title: "  ", questions: [question()] }, 5).title).toBe(
       "Practice test",
@@ -73,7 +94,13 @@ describe("buildUserContent", () => {
       undefined,
     ]);
     expect(parts[2].text).toContain("7 questions");
-    expect(parts[2].text).toContain("Hard");
+    expect(parts[2].text).toContain("hard");
+    expect(parts[2].text).toContain("about half");
+  });
+
+  it("asks for the chosen kind of questions", () => {
+    const facts = buildUserContent([file("image/png")], 5, "easy", "facts");
+    expect(facts[1].text).toContain('every question a "fact" question');
   });
 
   it("rejects unsupported files and empty uploads", () => {

@@ -2,11 +2,19 @@
 
 export type Difficulty = 'easy' | 'medium' | 'hard';
 
+/** What the questions should check: remembering facts, understanding, or both. */
+export type Focus = 'facts' | 'understanding' | 'mix';
+
+/** fact = stated directly in the material; understanding = needs reasoning with it. */
+export type QuestionKind = 'fact' | 'understanding';
+
 export interface Question {
   question: string;
   options: [string, string, string, string];
   correctIndex: number;
   explanation: string;
+  /** Missing on tests made before question types existed. */
+  kind?: QuestionKind;
 }
 
 export interface Quiz {
@@ -41,5 +49,7 @@ export interface SavedTest extends Quiz {
   id: string;
   createdAt: string;
   difficulty: Difficulty;
+  /** Missing on tests made before question types existed. */
+  focus?: Focus;
   attempts: Attempt[];
 }

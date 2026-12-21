@@ -1,7 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { scoreAnswers } from '@/lib/scoring';
-import type { Attempt, Difficulty, Quiz, SavedTest } from '@/lib/types';
+import type { Attempt, Difficulty, Focus, Quiz, SavedTest } from '@/lib/types';
 
 // All saved tests live on the phone under one key, as a JSON list.
 const KEY = 'savedTests.v1';
@@ -24,12 +24,16 @@ export async function getTest(id: string): Promise<SavedTest | undefined> {
   return (await readAll()).find((t) => t.id === id);
 }
 
-export async function saveTest(quiz: Quiz, difficulty: Difficulty): Promise<SavedTest> {
+export async function saveTest(
+  quiz: Quiz,
+  settings: { difficulty: Difficulty; focus: Focus },
+): Promise<SavedTest> {
   const test: SavedTest = {
     ...quiz,
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     createdAt: new Date().toISOString(),
-    difficulty,
+    difficulty: settings.difficulty,
+    focus: settings.focus,
     attempts: [],
   };
   await writeAll([...(await readAll()), test]);

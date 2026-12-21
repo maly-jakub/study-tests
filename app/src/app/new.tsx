@@ -9,9 +9,15 @@ import { useTheme } from '@/hooks/use-theme';
 import { CancelledError, createTest } from '@/lib/api';
 import { MAX_FILES, pickImages, pickPdfs, type PickedFile } from '@/lib/files';
 import { saveTest } from '@/lib/storage';
-import type { Difficulty } from '@/lib/types';
+import type { Difficulty, Focus } from '@/lib/types';
 
 const QUESTION_COUNTS = [5, 10, 15, 20];
+
+const FOCUS_HINTS: Record<Focus, string> = {
+  facts: 'Definitions, names, dates and numbers from your material.',
+  understanding: 'Why and how things happen, what changes if…, and using ideas in new situations.',
+  mix: 'About half facts, half understanding.',
+};
 
 // What the loading screen says, by seconds waited. It's a rough guide: the
 // server doesn't report progress, but this tells people it hasn't frozen.
@@ -28,6 +34,7 @@ export default function NewTestScreen() {
   const [files, setFiles] = useState<PickedFile[]>([]);
   const [questionCount, setQuestionCount] = useState(10);
   const [difficulty, setDifficulty] = useState<Difficulty>('medium');
+  const [focus, setFocus] = useState<Focus>('mix');
   const [busy, setBusy] = useState<'picking' | 'making' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -62,8 +69,8 @@ export default function NewTestScreen() {
     const cancel = new AbortController();
     cancelRef.current = cancel;
     try {
-      const quiz = await createTest(files, { questionCount, difficulty }, cancel.signal);
-      const test = await saveTest(quiz, difficulty);
+      const quiz = await createTest(files, { questionCount, difficulty, focus }, cancel.signal);
+      const test = await saveTest(quiz, { difficulty, focus });
       router.replace({ pathname: '/tests/[id]', params: { id: test.id } });
     } catch (e) {
       if (!(e instanceof CancelledError)) {
@@ -187,6 +194,21 @@ export default function NewTestScreen() {
         value={questionCount}
         onChange={setQuestionCount}
       />
+
+      <AppText variant="label" style={styles.sectionGap}>
+        Question type
+      </AppText>
+      <Segmented
+        label="Question type"
+        options={[
+          { value: 'facts', label: 'Facts' },
+          { value: 'understanding', label: 'Understanding' },
+          { value: 'mix', label: 'Mix' },
+        ]}
+        value={focus}
+        onChange={setFocus}
+      />
+      <AppText variant="muted">{FOCUS_HINTS[focus]}</AppText>
 
       <AppText variant="label" style={styles.sectionGap}>
         Difficulty

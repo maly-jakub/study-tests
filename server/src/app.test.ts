@@ -12,6 +12,7 @@ const quiz = {
       options: ["Proteins", "ATP", "DNA", "Glucose"] as [string, string, string, string],
       correctIndex: 1,
       explanation: "Mitochondria make ATP.",
+      kind: "fact" as const,
     },
   ],
 };
@@ -48,7 +49,7 @@ describe("POST /api/tests", () => {
     expect(res.body).toEqual(quiz);
     const [files, options] = generate.mock.calls[0];
     expect(files.map((f) => f.mimetype)).toEqual(["image/png", "application/pdf"]);
-    expect(options).toEqual({ questionCount: 5, difficulty: "hard" });
+    expect(options).toEqual({ questionCount: 5, difficulty: "hard", focus: "mix" });
   });
 
   it("uses 10 medium questions by default", async () => {
@@ -56,7 +57,20 @@ describe("POST /api/tests", () => {
     await request(createApp(generate))
       .post("/api/tests")
       .attach("files", png, { filename: "notes.png", contentType: "image/png" });
-    expect(generate.mock.calls[0][1]).toEqual({ questionCount: 10, difficulty: "medium" });
+    expect(generate.mock.calls[0][1]).toEqual({
+      questionCount: 10,
+      difficulty: "medium",
+      focus: "mix",
+    });
+  });
+
+  it("passes the question type on", async () => {
+    const generate = vi.fn<GenerateQuiz>().mockResolvedValue(quiz);
+    await request(createApp(generate))
+      .post("/api/tests")
+      .attach("files", png, { filename: "notes.png", contentType: "image/png" })
+      .field("focus", "understanding");
+    expect(generate.mock.calls[0][1].focus).toBe("understanding");
   });
 
   it.each([
@@ -79,6 +93,13 @@ describe("POST /api/tests", () => {
         r
           .attach("files", png, { filename: "a.png", contentType: "image/png" })
           .field("difficulty", "insane"),
+    ],
+    [
+      "an unknown question type",
+      (r: request.Test) =>
+        r
+          .attach("files", png, { filename: "notes.png", contentType: "image/png" })
+          .field("focus", "trivia"),
     ],
   ])("rejects %s with a 400 and a readable message", async (_name, build) => {
     const generate = vi.fn<GenerateQuiz>();

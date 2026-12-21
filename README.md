@@ -4,6 +4,14 @@ A phone app that turns your study material into a practice test.
 
 Take photos of your notes or textbook, or add a PDF. The app makes a
 multiple-choice test whose questions come only from what that material says.
+
+You choose what the questions check:
+
+- **Facts:** definitions, names, dates and numbers from the material.
+- **Understanding:** why and how things happen, what changes if something is
+  different, and using an idea in a new situation.
+- **Mix:** about half of each.
+
 Three ways to take a test:
 
 - **Practice:** see right away whether each answer was right, with a short explanation.
@@ -18,7 +26,7 @@ time. The home screen shows your overall stats.
 [ Home ]  ->  [ New test ]  ->  [ Test page ]   ->  [ Test ]     ->  [ Results ]
 stats,        photos / PDF,     scores chart,       practice,        score, review
 saved tests   # of questions,   start practice /    exam (timed) or  of mistakes,
-              difficulty        exam / mistakes     mistakes only    practice mistakes
+              type, difficulty  exam / mistakes     mistakes only    practice mistakes
 ```
 
 Light and dark mode follow the phone's setting.
