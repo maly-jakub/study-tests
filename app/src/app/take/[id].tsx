@@ -2,6 +2,7 @@ import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 
+import { ExplainMore } from '@/components/explain-more';
 import { AppText, Button, Card, ProgressBar, Screen } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -239,6 +240,15 @@ export default function TakeTestScreen() {
             {gotItRight ? 'Correct' : 'Not quite'}
           </AppText>
           <AppText style={styles.explanation}>{question.explanation}</AppText>
+          {!gotItRight && (
+            <ExplainMore
+              key={step}
+              testId={test.id}
+              questionIndex={asked[step]}
+              question={question}
+              pickedIndex={picked}
+            />
+          )}
         </Card>
       )}
     </Screen>

@@ -15,6 +15,11 @@ export interface Question {
   explanation: string;
   /** Missing on tests made before question types existed. */
   kind?: QuestionKind;
+  /**
+   * Longer explanations from "Explain more", saved so they load instantly next
+   * time. Keyed by the option the student picked ("-1" = no answer).
+   */
+  moreExplanations?: Record<string, string>;
 }
 
 export interface Quiz {

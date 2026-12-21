@@ -1,5 +1,6 @@
 import express, { type ErrorRequestHandler } from "express";
 import multer from "multer";
+import { ExplainRequestSchema, type ExplainAnswer } from "./explain.js";
 import type { GenerateQuiz } from "./generate.js";
 import { ACCEPTED_TYPES } from "./prompt.js";
 import { DIFFICULTIES, FOCUSES, QuizError, type Difficulty, type Focus } from "./quiz.js";
@@ -9,7 +10,7 @@ export const MAX_FILE_MB = 20;
 export const MIN_QUESTIONS = 3;
 export const MAX_QUESTIONS = 20;
 
-export function createApp(generate: GenerateQuiz) {
+export function createApp(generate: GenerateQuiz, explain: ExplainAnswer) {
   const app = express();
   const upload = multer({
     storage: multer.memoryStorage(),
@@ -86,9 +87,28 @@ export function createApp(generate: GenerateQuiz) {
     }
   });
 
+  // POST /api/explain  (JSON)
+  //   { question, options[4], correctIndex, pickedIndex (-1 = no answer), explanation }
+  //   -> { explanation }  a longer explanation of why the answer is right
+  app.post("/api/explain", express.json({ limit: "20kb" }), async (req, res, next) => {
+    try {
+      const parsed = ExplainRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw new QuizError("This question couldn't be sent for an explanation.", 400);
+      }
+      res.json({ explanation: await explain(parsed.data) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
   const handleErrors: ErrorRequestHandler = (error, _req, res, _next) => {
     if (error instanceof QuizError) {
       res.status(error.status).json({ error: error.message });
+      return;
+    }
+    if (error instanceof SyntaxError || (error as { type?: string }).type === "entity.too.large") {
+      res.status(400).json({ error: "This question couldn't be sent for an explanation." });
       return;
     }
     if (error instanceof multer.MulterError) {

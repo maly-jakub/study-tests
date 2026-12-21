@@ -1,4 +1,5 @@
 import { createApp } from "./app.js";
+import { createGeminiExplainer, mockExplainer } from "./explain.js";
 import { createGeminiGenerator } from "./generate.js";
 import { mockGenerator } from "./mock.js";
 
@@ -12,7 +13,9 @@ try {
 const port = Number(process.env.PORT ?? 3000);
 const useMock = process.env.MOCK_AI === "1";
 
-const app = createApp(useMock ? mockGenerator : createGeminiGenerator());
+const app = useMock
+  ? createApp(mockGenerator, mockExplainer)
+  : createApp(createGeminiGenerator(), createGeminiExplainer());
 
 // 0.0.0.0 so phones on the same Wi-Fi can reach the server.
 app.listen(port, "0.0.0.0", () => {

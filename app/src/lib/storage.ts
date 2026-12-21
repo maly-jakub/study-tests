@@ -59,3 +59,17 @@ export async function addAttempt(
 export async function deleteTest(id: string): Promise<void> {
   await writeAll((await readAll()).filter((t) => t.id !== id));
 }
+
+/** Saves an "Explain more" answer on the question so it's there next time. */
+export async function saveMoreExplanation(
+  id: string,
+  questionIndex: number,
+  pickedIndex: number,
+  text: string,
+): Promise<void> {
+  const tests = await readAll();
+  const question = tests.find((t) => t.id === id)?.questions[questionIndex];
+  if (!question) return;
+  question.moreExplanations = { ...question.moreExplanations, [pickedIndex]: text };
+  await writeAll(tests);
+}

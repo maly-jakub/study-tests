@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 import type { PickedFile } from '@/lib/files';
-import type { Difficulty, Focus, Quiz } from '@/lib/types';
+import type { Difficulty, Focus, Question, Quiz } from '@/lib/types';
 
 /** Give up if the server hasn't answered in this long (a sleeping free server + the AI). */
 const TIMEOUT_MS = 150_000;
@@ -77,5 +77,37 @@ export async function createTest(
   } finally {
     clearTimeout(timer);
     cancel?.removeEventListener('abort', onCancel);
+  }
+}
+
+/** Asks the server for a longer explanation of a question the student got wrong. */
+export async function explainAnswer(question: Question, pickedIndex: number): Promise<string> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), 60_000);
+  try {
+    let response: Response;
+    try {
+      response = await fetch(`${apiUrl()}/api/explain`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: question.question,
+          options: question.options,
+          correctIndex: question.correctIndex,
+          pickedIndex,
+          explanation: question.explanation,
+        }),
+        signal: controller.signal,
+      });
+    } catch {
+      throw new Error("Couldn't reach the server. Check your internet connection and try again.");
+    }
+    const body = await response.json().catch(() => null);
+    if (!response.ok || typeof body?.explanation !== 'string') {
+      throw new Error(body?.error ?? 'Something went wrong. Try again.');
+    }
+    return body.explanation;
+  } finally {
+    clearTimeout(timer);
   }
 }
