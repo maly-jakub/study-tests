@@ -15,7 +15,13 @@ import {
   mistakesToPractice,
 } from '@/lib/scoring';
 import { deleteTest, getTest } from '@/lib/storage';
-import type { Mode, SavedTest } from '@/lib/types';
+import type { Focus, Mode, SavedTest } from '@/lib/types';
+
+const FOCUS_NAMES: Record<Focus, string> = {
+  facts: 'facts',
+  understanding: 'understanding',
+  mix: 'facts + understanding',
+};
 
 const MODE_NAMES: Record<Mode, string> = {
   practice: 'Practice',
@@ -91,7 +97,8 @@ export default function TestOverviewScreen() {
       <View style={styles.header}>
         <AppText variant="title">{test.title}</AppText>
         <AppText variant="muted">
-          {total} questions · {test.difficulty} · made {formatDate(test.createdAt)}
+          {total} questions · {test.difficulty}
+          {test.focus ? ` · ${FOCUS_NAMES[test.focus]}` : ''} · made {formatDate(test.createdAt)}
         </AppText>
       </View>
 

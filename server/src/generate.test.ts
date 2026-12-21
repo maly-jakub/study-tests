@@ -4,12 +4,18 @@ import { createGeminiGenerator } from "./generate.js";
 import { QuizError } from "./quiz.js";
 
 const files = [{ mimetype: "image/png", buffer: Buffer.from("img"), originalname: "a.png" }];
-const options = { questionCount: 3, difficulty: "easy" as const };
+const options = { questionCount: 3, difficulty: "easy" as const, focus: "understanding" as const };
 
 const quizJson = JSON.stringify({
   title: "Cells",
   questions: [
-    { question: "Q?", options: ["a", "b", "c", "d"], correctIndex: 2, explanation: "Because." },
+    {
+      question: "Q?",
+      options: ["a", "b", "c", "d"],
+      correctIndex: 2,
+      explanation: "Because.",
+      kind: "understanding",
+    },
   ],
 });
 
@@ -31,6 +37,7 @@ describe("createGeminiGenerator", () => {
 
     expect(quiz.title).toBe("Cells");
     expect(quiz.questions[0].options[quiz.questions[0].correctIndex]).toBe("c");
+    expect(quiz.questions[0].kind).toBe("understanding");
 
     const params = generateContent.mock.calls[0][0];
     expect(params.model).toBe("test-model");
@@ -38,6 +45,7 @@ describe("createGeminiGenerator", () => {
     const parts = params.contents[0].parts;
     expect(parts[0].inlineData.mimeType).toBe("image/png");
     expect(parts[1].text).toContain("3 questions");
+    expect(parts[1].text).toContain('every question an "understanding" question');
   });
 
   it("reports blocked material as a readable error", async () => {

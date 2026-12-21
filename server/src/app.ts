@@ -2,7 +2,7 @@ import express, { type ErrorRequestHandler } from "express";
 import multer from "multer";
 import type { GenerateQuiz } from "./generate.js";
 import { ACCEPTED_TYPES } from "./prompt.js";
-import { DIFFICULTIES, QuizError, type Difficulty } from "./quiz.js";
+import { DIFFICULTIES, FOCUSES, QuizError, type Difficulty, type Focus } from "./quiz.js";
 
 export const MAX_FILES = 10;
 export const MAX_FILE_MB = 20;
@@ -42,6 +42,7 @@ export function createApp(generate: GenerateQuiz) {
   //   files          1-10 photos or PDFs
   //   questionCount  3-20 (default 10)
   //   difficulty     easy | medium | hard (default medium)
+  //   focus          facts | understanding | mix (default mix)
   app.post("/api/tests", upload.array("files", MAX_FILES), async (req, res, next) => {
     try {
       const files = (req.files as Express.Multer.File[] | undefined) ?? [];
@@ -73,7 +74,12 @@ export function createApp(generate: GenerateQuiz) {
         throw new QuizError("Difficulty must be easy, medium or hard.", 400);
       }
 
-      const quiz = await generate(files, { questionCount, difficulty });
+      const focus = (req.body?.focus ?? "mix") as Focus;
+      if (!FOCUSES.includes(focus)) {
+        throw new QuizError("Question type must be facts, understanding or mix.", 400);
+      }
+
+      const quiz = await generate(files, { questionCount, difficulty, focus });
       res.json(quiz);
     } catch (error) {
       next(error);

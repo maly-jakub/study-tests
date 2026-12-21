@@ -11,6 +11,7 @@ export const RawQuizSchema = z.object({
       options: z.array(z.string()),
       correctIndex: z.number().int(),
       explanation: z.string(),
+      kind: z.string().optional(),
     }),
   ),
 });
@@ -19,11 +20,19 @@ export type RawQuiz = z.infer<typeof RawQuizSchema>;
 export type Difficulty = "easy" | "medium" | "hard";
 export const DIFFICULTIES: Difficulty[] = ["easy", "medium", "hard"];
 
+/** What the questions should check: remembering facts, understanding, or both. */
+export type Focus = "facts" | "understanding" | "mix";
+export const FOCUSES: Focus[] = ["facts", "understanding", "mix"];
+
+/** fact = stated directly in the material; understanding = needs reasoning with it. */
+export type QuestionKind = "fact" | "understanding";
+
 export interface Question {
   question: string;
   options: [string, string, string, string];
   correctIndex: number;
   explanation: string;
+  kind: QuestionKind;
 }
 
 export interface Quiz {
@@ -80,6 +89,7 @@ export function normalizeQuiz(
       options,
       correctIndex: options.indexOf(correct),
       explanation: q.explanation.trim(),
+      kind: q.kind === "understanding" ? "understanding" : "fact",
     };
   });
 

@@ -2,7 +2,7 @@ import Constants from 'expo-constants';
 import { Platform } from 'react-native';
 
 import type { PickedFile } from '@/lib/files';
-import type { Difficulty, Quiz } from '@/lib/types';
+import type { Difficulty, Focus, Quiz } from '@/lib/types';
 
 /** Give up if the server hasn't answered in this long (a sleeping free server + the AI). */
 const TIMEOUT_MS = 150_000;
@@ -24,7 +24,7 @@ export function apiUrl(): string {
 
 export async function createTest(
   files: PickedFile[],
-  settings: { questionCount: number; difficulty: Difficulty },
+  settings: { questionCount: number; difficulty: Difficulty; focus: Focus },
   cancel?: AbortSignal,
 ): Promise<Quiz> {
   const form = new FormData();
@@ -39,6 +39,7 @@ export async function createTest(
   }
   form.append('questionCount', String(settings.questionCount));
   form.append('difficulty', settings.difficulty);
+  form.append('focus', settings.focus);
 
   // One controller for both reasons to stop: the user's Cancel and our timeout.
   const controller = new AbortController();

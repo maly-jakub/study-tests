@@ -163,7 +163,11 @@ export function Segmented<T extends string | number>({
               styles.segment,
               selected && { backgroundColor: colors.background, borderColor: colors.primary },
             ]}>
-            <Text style={[styles.segmentText, { color: selected ? colors.primary : colors.textSecondary }]}>
+            <Text
+              numberOfLines={1}
+              adjustsFontSizeToFit
+              minimumFontScale={0.8}
+              style={[styles.segmentText, { color: selected ? colors.primary : colors.textSecondary }]}>
               {option.label}
             </Text>
           </Pressable>
@@ -238,6 +242,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
     alignItems: 'center',
     justifyContent: 'center',
+    paddingHorizontal: 2,
   },
   segmentText: { fontSize: 15, fontWeight: '600' },
   statRow: { flexDirection: 'row', gap: Spacing.sm },

@@ -163,6 +163,14 @@ export default function TakeTestScreen() {
         </AppText>
       </View>
 
+      {question.kind === 'understanding' && (
+        <View style={[styles.kindBadge, { backgroundColor: colors.surface, borderColor: colors.border }]}>
+          <AppText variant="label" color={colors.textSecondary}>
+            Understanding
+          </AppText>
+        </View>
+      )}
+
       <AppText variant="heading" style={styles.question}>
         {question.question}
       </AppText>
@@ -245,6 +253,15 @@ const styles = StyleSheet.create({
   modeBadge: { borderRadius: Radius.sm, paddingHorizontal: Spacing.sm, paddingVertical: Spacing.xs },
   clock: { fontSize: 17, fontWeight: '600', fontVariant: ['tabular-nums'] },
   progressRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.md },
+  kindBadge: {
+    alignSelf: 'flex-start',
+    borderWidth: 1,
+    borderRadius: Radius.sm,
+    paddingHorizontal: Spacing.sm,
+    paddingVertical: 2,
+    marginTop: Spacing.sm,
+    marginBottom: -Spacing.xs,
+  },
   question: { marginTop: Spacing.sm, marginBottom: Spacing.xs },
   options: { gap: Spacing.sm },
   option: {

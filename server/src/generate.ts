@@ -1,10 +1,18 @@
 import { ApiError, FinishReason, GoogleGenAI } from "@google/genai";
 import { buildUserContent, SYSTEM_PROMPT, type UploadedFile } from "./prompt.js";
-import { normalizeQuiz, QuizError, RawQuizSchema, type Difficulty, type Quiz } from "./quiz.js";
+import {
+  normalizeQuiz,
+  QuizError,
+  RawQuizSchema,
+  type Difficulty,
+  type Focus,
+  type Quiz,
+} from "./quiz.js";
 
 export interface GenerateOptions {
   questionCount: number;
   difficulty: Difficulty;
+  focus: Focus;
 }
 
 export type GenerateQuiz = (files: UploadedFile[], options: GenerateOptions) => Promise<Quiz>;
@@ -26,8 +34,9 @@ const RESPONSE_SCHEMA = {
           options: { type: "array", items: { type: "string" }, minItems: 4, maxItems: 4 },
           correctIndex: { type: "integer", minimum: 0, maximum: 3 },
           explanation: { type: "string" },
+          kind: { type: "string", enum: ["fact", "understanding"] },
         },
-        required: ["question", "options", "correctIndex", "explanation"],
+        required: ["question", "options", "correctIndex", "explanation", "kind"],
       },
     },
   },
@@ -45,8 +54,8 @@ export function createGeminiGenerator(
   ai: GoogleGenAI = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY }),
   model: string = process.env.GEMINI_MODEL || DEFAULT_MODEL,
 ): GenerateQuiz {
-  return async (files, { questionCount, difficulty }) => {
-    const parts = buildUserContent(files, questionCount, difficulty);
+  return async (files, { questionCount, difficulty, focus }) => {
+    const parts = buildUserContent(files, questionCount, difficulty, focus);
 
     let response;
     try {
