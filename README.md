@@ -15,6 +15,8 @@ You choose what the questions check:
 Three ways to take a test:
 
 - **Practice:** see right away whether each answer was right, with a short explanation.
+  On a wrong answer, **Explain more** asks the AI for a fuller explanation with an
+  example. It's saved, so it opens instantly next time.
 - **Exam:** timed (1 minute per question). You see your results only at the end, like
   a real exam, and it hands in automatically when time runs out.
 - **Mistakes only:** practice just the questions you got wrong last time, until none are left.
@@ -55,9 +57,11 @@ inside an app can be pulled out by whoever installs it.
   - `files.ts`: camera, photos and PDF picking
   - `scoring.ts`: scores, mistakes and stats (unit tested)
 - `server/src/`
-  - `app.ts`: the `POST /api/tests` endpoint
-  - `generate.ts`: the Gemini request
-  - `prompt.ts`: what we tell the AI
+  - `app.ts`: the `POST /api/tests` and `POST /api/explain` endpoints
+  - `gemini.ts`: sends a request to Gemini and handles its errors
+  - `generate.ts`: making a test
+  - `prompt.ts`: what we tell the AI when making a test
+  - `explain.ts`: "Explain more" for a wrong answer
   - `quiz.ts`: checks and shuffles the answers
 
 ## Running it

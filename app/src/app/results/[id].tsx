@@ -2,6 +2,7 @@ import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
+import { ExplainMore } from '@/components/explain-more';
 import { AppText, Button, Card, Screen } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -104,6 +105,12 @@ export default function ResultsScreen() {
             </AppText>
             <AppText color={colors.success}>✓ Correct: {question.options[question.correctIndex]}</AppText>
             <AppText variant="muted">{question.explanation}</AppText>
+            <ExplainMore
+              testId={test.id}
+              questionIndex={q}
+              question={question}
+              pickedIndex={picked === undefined ? UNANSWERED : picked}
+            />
           </Card>
         );
       })}
