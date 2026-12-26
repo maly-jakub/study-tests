@@ -20,6 +20,8 @@ export interface Question {
    * time. Keyed by the option the student picked ("-1" = no answer).
    */
   moreExplanations?: Record<string, string>;
+  /** This question as an open one, for "Explain in your own words". Made on first use. */
+  openQuestion?: string;
 }
 
 export interface Quiz {
@@ -57,4 +59,11 @@ export interface SavedTest extends Quiz {
   /** Missing on tests made before question types existed. */
   focus?: Focus;
   attempts: Attempt[];
+}
+
+/** What the server says about an answer written in the student's own words. */
+export interface Grade {
+  verdict: 'correct' | 'partly' | 'wrong';
+  feedback: string;
+  modelAnswer: string;
 }

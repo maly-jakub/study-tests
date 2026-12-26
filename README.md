@@ -21,6 +21,10 @@ Three ways to take a test:
   a real exam, and it hands in automatically when time runs out.
 - **Mistakes only:** practice just the questions you got wrong last time, until none are left.
 
+**Explain in your own words** goes further: the app asks up to five open questions
+from the test, you write the answers yourself, and the AI says whether you understood,
+what's missing, and what a good answer looks like.
+
 Each test has a page with your best and last score and a chart of your scores over
 time. The home screen shows your overall stats.
 
@@ -51,17 +55,20 @@ inside an app can be pulled out by whoever installs it.
   - `tests/[id].tsx`: a test's page (scores, chart, start buttons)
   - `take/[id].tsx`: taking the test (practice, exam or mistakes)
   - `results/[id].tsx`: results
+  - `explain/[id].tsx`: explain in your own words
 - `app/src/lib/`
   - `api.ts`: talks to the server
   - `storage.ts`: saves tests on the phone
   - `files.ts`: camera, photos and PDF picking
   - `scoring.ts`: scores, mistakes and stats (unit tested)
+  - `own-words.ts`: picks which questions to explain (unit tested)
 - `server/src/`
-  - `app.ts`: the `POST /api/tests` and `POST /api/explain` endpoints
+  - `app.ts`: the endpoints (`/api/tests`, `/api/explain`, `/api/open-questions`, `/api/grade`)
   - `gemini.ts`: sends a request to Gemini and handles its errors
   - `generate.ts`: making a test
   - `prompt.ts`: what we tell the AI when making a test
   - `explain.ts`: "Explain more" for a wrong answer
+  - `own-words.ts`: makes open questions and grades written answers
   - `quiz.ts`: checks and shuffles the answers
 
 ## Running it
