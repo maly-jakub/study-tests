@@ -73,3 +73,15 @@ export async function saveMoreExplanation(
   question.moreExplanations = { ...question.moreExplanations, [pickedIndex]: text };
   await writeAll(tests);
 }
+
+/** Saves the open versions of some questions: { questionIndex: open question }. */
+export async function saveOpenQuestions(id: string, open: Record<number, string>): Promise<void> {
+  const tests = await readAll();
+  const test = tests.find((t) => t.id === id);
+  if (!test) return;
+  for (const [index, text] of Object.entries(open)) {
+    const question = test.questions[Number(index)];
+    if (question) question.openQuestion = text;
+  }
+  await writeAll(tests);
+}

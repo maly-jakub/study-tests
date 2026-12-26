@@ -138,6 +138,16 @@ export default function TestOverviewScreen() {
         </Card>
       )}
 
+      <Card
+        style={styles.explain}
+        onPress={() => router.push({ pathname: '/explain/[id]', params: { id: test.id } })}>
+        <AppText variant="heading">Explain in your own words</AppText>
+        <AppText variant="muted">
+          Write the answers yourself. The AI checks if you understood and tells you what&apos;s
+          missing.
+        </AppText>
+      </Card>
+
       <Pressable accessibilityRole="button" onPress={confirmDelete} style={styles.delete} hitSlop={8}>
         <AppText variant="muted" color={colors.danger}>
           Delete this test
@@ -158,5 +168,6 @@ const styles = StyleSheet.create({
   flex: { flex: 1, paddingHorizontal: Spacing.sm },
   chartCard: { gap: Spacing.md },
   center: { textAlign: 'center' },
+  explain: { gap: Spacing.xs },
   delete: { alignSelf: 'center', padding: Spacing.sm, marginTop: Spacing.sm },
 });

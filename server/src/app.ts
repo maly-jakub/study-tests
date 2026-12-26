@@ -2,6 +2,12 @@ import express, { type ErrorRequestHandler } from "express";
 import multer from "multer";
 import { ExplainRequestSchema, type ExplainAnswer } from "./explain.js";
 import type { GenerateQuiz } from "./generate.js";
+import {
+  GradeRequestSchema,
+  OpenQuestionsRequestSchema,
+  type GradeAnswer,
+  type MakeOpenQuestions,
+} from "./own-words.js";
 import { ACCEPTED_TYPES } from "./prompt.js";
 import { DIFFICULTIES, FOCUSES, QuizError, type Difficulty, type Focus } from "./quiz.js";
 
@@ -10,7 +16,15 @@ export const MAX_FILE_MB = 20;
 export const MIN_QUESTIONS = 3;
 export const MAX_QUESTIONS = 20;
 
-export function createApp(generate: GenerateQuiz, explain: ExplainAnswer) {
+/** Everything the server asks the AI to do. Tests and mock mode swap in fakes. */
+export interface AiServices {
+  generate: GenerateQuiz;
+  explain: ExplainAnswer;
+  makeOpenQuestions: MakeOpenQuestions;
+  grade: GradeAnswer;
+}
+
+export function createApp({ generate, explain, makeOpenQuestions, grade }: AiServices) {
   const app = express();
   const upload = multer({
     storage: multer.memoryStorage(),
@@ -102,13 +116,43 @@ export function createApp(generate: GenerateQuiz, explain: ExplainAnswer) {
     }
   });
 
+  // POST /api/open-questions  (JSON)
+  //   { questions: [{ question, answer, explanation }] }  1-10 questions of a test
+  //   -> { questions: [string] }  one open question for each, in the same order
+  app.post("/api/open-questions", express.json({ limit: "60kb" }), async (req, res, next) => {
+    try {
+      const parsed = OpenQuestionsRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw new QuizError("These questions couldn't be sent to the AI.", 400);
+      }
+      res.json({ questions: await makeOpenQuestions(parsed.data) });
+    } catch (error) {
+      next(error);
+    }
+  });
+
+  // POST /api/grade  (JSON)
+  //   { openQuestion, answer, explanation, studentAnswer }
+  //   -> { verdict: correct | partly | wrong, feedback, modelAnswer }
+  app.post("/api/grade", express.json({ limit: "20kb" }), async (req, res, next) => {
+    try {
+      const parsed = GradeRequestSchema.safeParse(req.body);
+      if (!parsed.success) {
+        throw new QuizError("Write an answer first (up to 2000 characters).", 400);
+      }
+      res.json(await grade(parsed.data));
+    } catch (error) {
+      next(error);
+    }
+  });
+
   const handleErrors: ErrorRequestHandler = (error, _req, res, _next) => {
     if (error instanceof QuizError) {
       res.status(error.status).json({ error: error.message });
       return;
     }
     if (error instanceof SyntaxError || (error as { type?: string }).type === "entity.too.large") {
-      res.status(400).json({ error: "This question couldn't be sent for an explanation." });
+      res.status(400).json({ error: "The server couldn't read this request." });
       return;
     }
     if (error instanceof multer.MulterError) {
